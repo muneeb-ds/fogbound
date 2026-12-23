@@ -1,0 +1,36 @@
+{
+  "name": "fogbound",
+  "version": "1.0.0",
+  "description": "A two-team word game of signals, fog and one bad reef.",
+  "scripts": {
+    "dev": "vite build && wrangler dev",
+    "build": "vite build",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "node test/e2e.mjs",
+    "deploy": "vite build && wrangler deploy",
+    "test:browser": "node test/browser.mjs",
+    "test:clock": "node test/clock.mjs"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  }
+}
