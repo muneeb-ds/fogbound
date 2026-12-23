@@ -72,7 +72,7 @@ export function ghostTeam(roster: Record<string, Seat>): Team | null {
     const rest = other(ready[0]);
     if (!seats.some((s) => s.team === rest)) return rest;
   }
-  throw new RuleError('Each team needs a Keeper and at least one Crew member.');
+  throw new RuleError('Each team needs a Clue-giver and at least one Guesser.');
 }
 
 export const left = (g: Pick<Game, 'key' | 'revealed'>, team: Team) =>
@@ -83,22 +83,22 @@ function actor(g: Game, userId: string, role: Seat['role'], phase: Game['phase']
   const seat = g.roster[userId];
   if (!seat) throw new RuleError('You are watching this game.');
   if (seat.team !== g.turn) throw new RuleError('It is the other team’s turn.');
-  if (seat.role !== role) throw new RuleError(role === 'keeper' ? 'Only the Keeper can do that.' : 'Only Crew can do that.');
-  if (g.phase !== phase) throw new RuleError(phase === 'guess' ? 'Wait for your Keeper’s signal.' : 'You have already sent a signal.');
+  if (seat.role !== role) throw new RuleError(role === 'keeper' ? 'Only the Clue-giver can do that.' : 'Only Guessers can do that.');
+  if (g.phase !== phase) throw new RuleError(phase === 'guess' ? 'Wait for your clue.' : 'You have already given a clue.');
   return seat;
 }
 
 const norm = (w: string) => w.normalize('NFKC').toLocaleUpperCase('en').replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 const singular = (w: string) => (w.length > 3 ? w.replace(/(?<=[SXZ]|CH|SH)ES$|(?<!S)S$/u, '') : w);
 
-/** Why this signal is not allowed, or null when it is fine. */
+/** Why this clue is not allowed, or null when it is fine. */
 export function signalProblem(raw: string, hiddenWords: string[]): string | null {
   const word = raw.trim();
-  if (!word) return 'Type a one-word signal.';
-  if (/\s/.test(word)) return 'A signal is one word, with no spaces.';
-  if (word.length > 30) return 'That signal is too long.';
+  if (!word) return 'Type a one-word clue.';
+  if (/\s/.test(word)) return 'A clue is one word, with no spaces.';
+  if (word.length > 30) return 'That clue is too long.';
   const s = norm(word);
-  if (!s) return 'A signal needs letters or numbers.';
+  if (!s) return 'A clue needs letters or numbers.';
   for (const w of hiddenWords) {
     const b = norm(w);
     const same = singular(s) === singular(b);
@@ -126,7 +126,7 @@ export function sendSignal(g: Game, userId: string, raw: string, count: number |
 export function guess(g: Game, userId: string, i: number, now: number, rand?: Random) {
   const { team } = actor(g, userId, 'crew', 'guess');
   if (!Number.isInteger(i) || i < 0 || i >= g.size) throw new RuleError('That word is not on the board.');
-  if (g.revealed[i]) throw new RuleError('That word is already uncovered.');
+  if (g.revealed[i]) throw new RuleError('That word is already revealed.');
   const tile = g.key[i];
   g.revealed[i] = true;
   g.guessedThisTurn++;
@@ -145,10 +145,10 @@ export function pass(g: Game, userId: string, now: number, rand?: Random) {
 }
 
 export function liftFog(g: Game, userId: string, i: number) {
-  if (!g.lift) throw new RuleError('Lifting fog is switched off for this game.');
+  if (!g.lift) throw new RuleError('Clearing neutral words is switched off for this game.');
   const { team } = actor(g, userId, 'keeper', 'signal');
-  if (g.liftUsed[team]) throw new RuleError('You have already lifted fog this game.');
-  if (g.key[i] !== 'fog' || g.revealed[i]) throw new RuleError('Pick a hidden fog word.');
+  if (g.liftUsed[team]) throw new RuleError('You have already cleared a word this game.');
+  if (g.key[i] !== 'fog' || g.revealed[i]) throw new RuleError('Pick a hidden neutral word.');
   g.liftUsed[team] = true;
   g.revealed[i] = true;
   g.log.push({ t: 'lift', team, by: userId, i });
@@ -178,7 +178,7 @@ function endTurn(g: Game, now: number, rand: Random = Math.random) {
   g.guessesLeft = null;
   g.guessedThisTurn = 0;
   if (g.turn === g.ghost) {
-    // The ghost ship uncovers one of its own words, then play returns.
+    // The ghost team reveals one of its own words, then play returns.
     const own = g.key.flatMap((t, i) => (t === g.ghost && !g.revealed[i] ? [i] : []));
     const i = own[Math.floor(rand() * own.length)];
     g.revealed[i] = true;
@@ -189,7 +189,7 @@ function endTurn(g: Game, now: number, rand: Random = Math.random) {
   resetClock(g, now);
 }
 
-/** Hide everything this player must not know. Only seated Keepers see the key before the end. */
+/** Hide everything this player must not know. Only seated Clue-givers see the key before the end. */
 export function viewFor(g: Game, userId: string): GameView {
   const seesAll = g.phase === 'over' || g.roster[userId]?.role === 'keeper';
   return {

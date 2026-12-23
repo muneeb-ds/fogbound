@@ -34,13 +34,13 @@ async function signUp(p, name) {
 }
 
 const ana = people.Ana = await open('Ana', '/');
-await shot(ana, '01-welcome');
+await ana.getByRole('button', { name: 'PANCAKE' }).waitFor(); await ana.evaluate(() => document.fonts.ready.then(() => {})); await shot(ana, '01-welcome');
 await ana.getByRole('button', { name: 'PANCAKE' }).click();
 await ana.getByRole('button', { name: 'MIDNIGHT' }).click();
-await ana.getByText('That was the reef').waitFor();
+await ana.getByText('That was the trap').waitFor();
 await ana.getByRole('link', { name: 'Create account' }).click();
 await signUp(ana, 'Ana');
-await ana.getByRole('heading', { name: 'Ahoy, Ana' }).waitFor();
+await ana.getByRole('heading', { name: 'Hi, Ana' }).waitFor();
 await ana.getByRole('button', { name: 'Start a public party' }).click();
 await ana.getByRole('heading', { name: 'Pick your side' }).waitFor();
 const link = ana.url();
@@ -53,10 +53,10 @@ for (const [name, phone] of [['Ben'], ['Cy', true], ['Dee']]) {
 }
 const { Ben: ben, Cy: cy, Dee: dee } = people;
 const side = (p, t) => p.getByRole('region', { name: t, exact: true });
-await side(ana, 'Teal').getByRole('button', { name: 'Be the Keeper' }).click();
-await side(ben, 'Tangerine').getByRole('button', { name: 'Be the Keeper' }).click();
-await side(cy, 'Teal').getByRole('button', { name: 'Join the Crew' }).click();
-await side(dee, 'Tangerine').getByRole('button', { name: 'Join the Crew' }).click();
+await side(ana, 'Pink').getByRole('button', { name: 'Give clues' }).click();
+await side(ben, 'Gold').getByRole('button', { name: 'Give clues' }).click();
+await side(cy, 'Pink').getByRole('button', { name: 'Guess', exact: true }).click();
+await side(dee, 'Gold').getByRole('button', { name: 'Guess', exact: true }).click();
 await ana.getByRole('button', { name: /Two-faced/ }).click();
 await ana.getByRole('button', { name: '3 min' }).click();
 await ana.getByRole('button', { name: 'Start game' }).waitFor();
@@ -70,14 +70,14 @@ for (let turn = 0; turn < 30; turn++) {
   const t = await ana.evaluate(() => document.documentElement.dataset.turn);
   const [keeper, crew] = teams[t];
   if (turn === 0) { await keeper.waitForTimeout(400); await shot(keeper, '04-keeper'); }
-  await keeper.getByLabel('Your one-word signal').fill(`Zyx${turn}qq`);
+  await keeper.getByLabel('Your one-word clue').fill(`Zyx${turn}qq`);
   await keeper.getByLabel('How many words').selectOption('3');
-  await keeper.getByRole('button', { name: 'Send signal' }).click();
+  await keeper.getByRole('button', { name: 'Give clue' }).click();
   await crew.getByRole('button', { name: 'End turn' }).waitFor();
   for (let n = 0; n < (t === 'teal' ? 3 : 1); n++) {
     const word = await keeper.locator(`.tile.down.${t} .face`).first().innerText();
     await crew.locator('.face', { hasText: new RegExp(`^${word}$`) }).click();
-    const uncover = crew.getByRole('button', { name: `Uncover ${word}`, exact: true });
+    const uncover = crew.getByRole('button', { name: `Reveal ${word}`, exact: true });
     await uncover.waitFor();
     if (turn < 2 && n === 1) { await crew.waitForTimeout(400); await shot(crew, `05-crew-${t}`); await overflow(crew, 'table'); }
     await uncover.click();
@@ -105,9 +105,9 @@ await ben.getByText('Request sent').first().waitFor();
 await ana.goto(`${BASE}/friends`);
 await ana.getByRole('button', { name: 'Accept' }).click();
 await ana.getByRole('link', { name: 'Compare' }).click();
-await ana.getByText('You’re the better Keeper by 32 points.').waitFor();
+await ana.getByText('You’re the better Clue-giver by 32 points.').waitFor();
 await shot(ana, '08-compare');
-await ana.goto(`${BASE}/leaderboard`); await ana.getByRole('button', { name: 'Keepers' }).click();
+await ana.goto(`${BASE}/leaderboard`); await ana.getByRole('button', { name: 'Clue-givers' }).click();
 await ana.locator('.ranks tbody tr').nth(1).waitFor(); await shot(ana, '09-leaderboard');
 await ana.setViewportSize({ width: 375, height: 780 }); await overflow(ana, 'leaderboard'); await shot(ana, '10-leaderboard-phone');
 await ana.goto(BASE); await ana.getByText('Your ratings').waitFor(); await overflow(ana, 'home'); await ana.waitForTimeout(300); await shot(ana, '11-home-phone');

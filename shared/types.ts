@@ -1,20 +1,23 @@
 export type Team = 'tangerine' | 'teal';
 export type Role = 'keeper' | 'crew';
-/** What a word hides: a team's buoy, plain fog, or the reef that ends the game. */
+/** What a word hides: a team's word, a neutral one, or the trap that ends the game. */
 export type Tile = Team | 'fog' | 'reef';
 export type Visibility = 'link' | 'friends' | 'public';
 
 export const TEAMS: Team[] = ['tangerine', 'teal'];
 export const other = (t: Team): Team => (t === 'teal' ? 'tangerine' : 'teal');
 
-/** Every player-facing name for a team, role or tile lives here. */
+/**
+ * What players see for each team, role and tile. The keys are stored with finished games,
+ * so rename things here and leave the keys alone.
+ */
 export const LABEL = {
-  tangerine: 'Tangerine',
-  teal: 'Teal',
-  keeper: 'Keeper',
-  crew: 'Crew',
-  fog: 'Fog',
-  reef: 'Reef',
+  tangerine: 'Gold',
+  teal: 'Pink',
+  keeper: 'Clue-giver',
+  crew: 'Guesser',
+  fog: 'Neutral',
+  reef: 'Trap',
 } as const;
 
 export interface Settings {
@@ -25,7 +28,7 @@ export interface Settings {
   timer: number;
   size: 16 | 25;
   rated: boolean;
-  /** House rule: each Keeper may clear one fog word per game. */
+  /** House rule: each Clue-giver may clear one neutral word per game. */
   lift: boolean;
 }
 

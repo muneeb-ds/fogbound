@@ -1,8 +1,8 @@
 # Fogbound
 
-A two-team word game for the browser. One Keeper per team sends one-word signals, the Crew uncovers words, and one word on the board is the reef.
+A two-team word game for the browser. One Clue-giver per team gives one-word clues, the Guessers find the words, and one word on the board is a trap.
 
-Accounts, friends, a shared leaderboard with separate Keeper, Crew and overall Elo ratings, public and private parties, nine word packs, your own words, turn timers, and a ghost ship to race when there are only two or three of you.
+Accounts, friends, a shared leaderboard with separate Clue-giver, Guesser and overall Elo ratings, public and private parties, nine word packs, your own words, turn timers, and a ghost team to race when there are only two or three of you.
 
 ## Run it on your computer
 
@@ -20,7 +20,7 @@ It runs on Cloudflare's free plan, which needs an account but no card.
     npx wrangler login
     npm run deploy
 
-The first deploy asks you to pick a `workers.dev` address and prints the link to share. There is no database to set up. Running `npm run deploy` again updates the site and keeps every account and result.
+The first deploy asks you to pick a `workers.dev` address and prints the link to share. There is no database to set up. Running `npm run deploy` again, or pushing to `main` when the repository is connected in Cloudflare, updates the site and keeps every account and result.
 
 The free plan allows 100,000 requests a day, and live-game messages count at a twentieth of a request each.
 
@@ -34,7 +34,7 @@ The free plan allows 100,000 requests a day, and live-game messages count at a t
 ## How it fits together
 
 - `worker/directory.ts` holds accounts, friends, ratings and results in one SQLite-backed Durable Object.
-- `worker/room.ts` runs one party each: seats, game, timer, chat and live connections. The secret key is only ever sent to Keepers.
+- `worker/room.ts` runs one party each: seats, game, timer, chat and live connections. The secret key is only ever sent to Clue-givers. In the code, Clue-giver is `keeper`, Guesser is `crew`, Gold is `tangerine` and Pink is `teal`; those keys are stored with results, so they stay put.
 - `src/` is the React interface.
 
 ## Tests

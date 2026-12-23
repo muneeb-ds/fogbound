@@ -23,7 +23,7 @@ function App() {
   }, [refresh]);
   const value = useMemo(() => session && { ...session, refresh }, [session, refresh]);
   if (!value) return failed
-    ? <main className="page narrow"><h1>Can’t reach the harbour</h1><p>Check your internet connection, then try again.</p><button className="primary" onClick={refresh}>Try again</button></main>
+    ? <main className="page narrow"><h1>Can’t reach the game</h1><p>Check your internet connection, then try again.</p><button className="primary" onClick={refresh}>Try again</button></main>
     : null;
   return <SessionContext value={value}><Header /><Page /><Toasts /></SessionContext>;
 }

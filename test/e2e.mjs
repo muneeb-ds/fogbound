@@ -122,7 +122,7 @@ assert.equal(c.ana.room.game.winner, null);
 
 // conceding
 c.ana.send('start'); await until(() => c.ana.room.game.phase === 'signal', 'third');
-c.cy.send('concede'); await until(() => c.cy.errors.some((e) => /Keeper can concede/.test(e)), 'crew cannot concede');
+c.cy.send('concede'); await until(() => c.cy.errors.some((e) => /Clue-giver can concede/.test(e)), 'crew cannot concede');
 c.ana.send('chat', { text: 'psst' }); await until(() => c.ana.errors.some((e) => /quiet/.test(e)), 'keeper muted');
 c.ana.send('concede'); await until(() => c.ana.room.deltas, 'conceded');
 assert.equal(c.ana.room.game.winner, 'tangerine');
