@@ -34,7 +34,7 @@ The free plan allows 100,000 requests a day, and live-game messages count at a t
 ## How it fits together
 
 - `worker/directory.ts` holds accounts, friends, ratings and results in one SQLite-backed Durable Object.
-- `worker/room.ts` runs one party each: seats, game, timer, chat and live connections. The secret key is only ever sent to Clue-givers. In the code, Clue-giver is `keeper`, Guesser is `crew`, Gold is `tangerine` and Pink is `teal`; those keys are stored with results, so they stay put.
+- `worker/room.ts` runs one party each: seats, game, timer, chat and live connections. The secret key is only ever sent to Clue-givers. In the code, Clue-giver is `keeper`, Guesser is `crew`, Green is `tangerine` and Purple is `teal`; those keys are stored with results, so they stay put.
 - `src/` is the React interface.
 
 ## Tests

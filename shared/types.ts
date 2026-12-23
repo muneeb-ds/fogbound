@@ -12,8 +12,8 @@ export const other = (t: Team): Team => (t === 'teal' ? 'tangerine' : 'teal');
  * so rename things here and leave the keys alone.
  */
 export const LABEL = {
-  tangerine: 'Gold',
-  teal: 'Pink',
+  tangerine: 'Green',
+  teal: 'Purple',
   keeper: 'Clue-giver',
   crew: 'Guesser',
   fog: 'Neutral',

@@ -21,7 +21,7 @@ export function Welcome() {
     : last[1] === 'teal' ? `${last[0]} is yours. ${3 - found} to go.`
     : last[1] === 'fog' ? `${last[0]} is neutral. Your turn would end here.`
     : last[1] === 'reef' ? 'That was the trap. Hit it and your team loses at once.'
-    : `${last[0]} belongs to Gold. You just helped them.`;
+    : `${last[0]} belongs to Green. You just helped them.`;
   return <main className="page welcome">
     <section>
       <h1>Say one word. Hope they get it.</h1>
@@ -97,7 +97,7 @@ export function Home() {
 export function Rules() {
   return <main className="page prose">
     <h1>How to play</h1>
-    <p>Two teams, Gold and Pink, look at the same board of words. Each team has one <strong>Clue-giver</strong> and one or more <strong>Guessers</strong>. The first team to reveal all of its own words wins.</p>
+    <p>Two teams, Green and Purple, look at the same board of words. Each team has one <strong>Clue-giver</strong> and one or more <strong>Guessers</strong>. The first team to reveal all of its own words wins.</p>
     <div className="board demo four" style={{ '--cols': 4 } as object}>
       <TileCard word="YOURS" tile="teal" up /><TileCard word="THEIRS" tile="tangerine" up /><TileCard word="NEUTRAL" tile="fog" up /><TileCard word="TRAP" tile="reef" up />
     </div>

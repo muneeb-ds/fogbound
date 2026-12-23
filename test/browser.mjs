@@ -53,10 +53,10 @@ for (const [name, phone] of [['Ben'], ['Cy', true], ['Dee']]) {
 }
 const { Ben: ben, Cy: cy, Dee: dee } = people;
 const side = (p, t) => p.getByRole('region', { name: t, exact: true });
-await side(ana, 'Pink').getByRole('button', { name: 'Give clues' }).click();
-await side(ben, 'Gold').getByRole('button', { name: 'Give clues' }).click();
-await side(cy, 'Pink').getByRole('button', { name: 'Guess', exact: true }).click();
-await side(dee, 'Gold').getByRole('button', { name: 'Guess', exact: true }).click();
+await side(ana, 'Purple').getByRole('button', { name: 'Give clues' }).click();
+await side(ben, 'Green').getByRole('button', { name: 'Give clues' }).click();
+await side(cy, 'Purple').getByRole('button', { name: 'Guess', exact: true }).click();
+await side(dee, 'Green').getByRole('button', { name: 'Guess', exact: true }).click();
 await ana.getByRole('button', { name: /Two-faced/ }).click();
 await ana.getByRole('button', { name: '3 min' }).click();
 await ana.getByRole('button', { name: 'Start game' }).waitFor();
