@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="32%" r="80%">
+      <stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#075985"/>
+    </radialGradient>
+    <clipPath id="c"><circle cx="48" cy="48" r="48"/></clipPath>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="96" height="96" fill="url(#bg)"/>
+    <path d="M2 96c3-20 18-29 32-32l28 0c14 3 29 12 32 32z" fill="#1f7f86"/>
+    <path d="M16 96c2-14 10-22 16-26l5 10-8 16zM80 96c-2-14-10-22-16-26l-5 10 8 16z" fill="#155f66"/>
+    <path d="M22 40c0-24 52-24 52 0v34l-12 6-28 0-12-6z" fill="#8c3b24"/>
+    <rect x="42" y="52" width="12" height="16" rx="5" fill="#e9b48f"/>
+    <ellipse cx="48" cy="40" rx="14" ry="17" fill="#f6cdb0"/>
+    <path d="M33 38c1-18 29-18 30 0l-4-6c-5-6-17-6-22 0z" fill="#8c3b24"/>
+    <path d="M35 38h11v6H35zM50 38h11v6H50z" fill="#151515"/>
+    <path d="M46 41h4" stroke="#151515" stroke-width="2"/>
+    <path d="M43 52c3 2 7 2 10 0" stroke="#c0392b" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <circle cx="30" cy="48" r="2" fill="#f6d36b"/><circle cx="66" cy="48" r="2" fill="#f6d36b"/>
+  </g>
+</svg>

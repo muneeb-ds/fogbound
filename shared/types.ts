@@ -1,6 +1,6 @@
 export type Team = 'tangerine' | 'teal';
 export type Role = 'keeper' | 'crew';
-/** What a word hides: a team's word, a neutral one, or the trap that ends the game. */
+/** What a word hides: a team's word, a bystander one, or the assassin that ends the game. */
 export type Tile = Team | 'fog' | 'reef';
 export type Visibility = 'link' | 'friends' | 'public';
 
@@ -12,12 +12,12 @@ export const other = (t: Team): Team => (t === 'teal' ? 'tangerine' : 'teal');
  * so rename things here and leave the keys alone.
  */
 export const LABEL = {
-  tangerine: 'Green',
-  teal: 'Purple',
-  keeper: 'Clue-giver',
-  crew: 'Guesser',
-  fog: 'Neutral',
-  reef: 'Trap',
+  tangerine: 'Blue',
+  teal: 'Red',
+  keeper: 'Spymaster',
+  crew: 'Operative',
+  fog: 'Bystander',
+  reef: 'Assassin',
 } as const;
 
 export interface Settings {
@@ -28,7 +28,7 @@ export interface Settings {
   timer: number;
   size: 16 | 25;
   rated: boolean;
-  /** House rule: each Clue-giver may clear one neutral word per game. */
+  /** House rule: each Spymaster may clear one bystander word per game. */
   lift: boolean;
 }
 
@@ -111,6 +111,7 @@ export interface RoomView {
 export type ClientMsg =
   | { type: 'sit'; team: Team; role: Role }
   | { type: 'stand' }
+  | { type: 'reset' }
   | { type: 'shuffle' }
   | { type: 'settings'; patch: Partial<Settings> }
   | { type: 'start' }

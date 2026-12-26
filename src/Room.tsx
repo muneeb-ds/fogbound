@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { GameView, LogEntry, Member, RoomView, Seat, Settings, Team } from '../shared/types.ts';
 import { LABEL, other, TEAMS } from '../shared/types.ts';
 import { signalProblem } from '../shared/engine.ts';
 import { PACKS, parseCustomWords, pool } from '../shared/words.ts';
-import { Choice, Link, plural, share, signed, useCountdown, useRoom, useSession, type Send } from './lib.tsx';
+import { Avatar, Choice, Link, plural, share, signed, useCountdown, useRoom, useSession, type Send } from './lib.tsx';
 import { TileCard } from './Tile.tsx';
+import { RulesBody } from './Home.tsx';
 
 export function RoomPage({ code }: { code: string }) {
   const { room, ended, connected, send, skew } = useRoom(code);
@@ -41,9 +42,24 @@ function jobNow(room: RoomView): 'signal' | 'guess' | null {
   return g.phase === 'guess' ? 'guess' : null;
 }
 
-function Invite({ room }: { room: RoomView }) {
-  return <div className="invite"><span>Party <strong>{room.code}</strong></span>
-    <button onClick={() => share(`${location.origin}/r/${room.code}`, 'Join my Fogbound party')}>Share link</button></div>;
+function PartyPill({ room }: { room: RoomView }) {
+  return <button type="button" className="pill" onClick={() => share(`${location.origin}/r/${room.code}`, 'Join my Fogbound party')} aria-label={`Invite to party ${room.code}`}>
+    <b className="code">{room.code}</b> Invite
+  </button>;
+}
+
+function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return <div className="sheet-backdrop" onClick={onClose}>
+    <div className="sheet glass" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div className="sheet-head"><h3>{title}</h3><button type="button" className="icon-btn" onClick={onClose} aria-label="Close">×</button></div>
+      {children}
+    </div>
+  </div>;
 }
 
 // ---------- lobby ----------
@@ -54,7 +70,7 @@ function notReady(room: RoomView): string | null {
   const has = (t: Team, r: Seat['role']) => seats.some((s) => s.team === t && s.role === r);
   const full = TEAMS.filter((t) => has(t, 'keeper') && has(t, 'crew'));
   const empty = TEAMS.filter((t) => !seats.some((s) => s.team === t));
-  if (full.length === 0 || full.length + empty.length < 2) return 'Each team needs a Clue-giver and at least one Guesser. Only two or three of you? Leave one team empty and race the ghost team.';
+  if (full.length === 0 || full.length + empty.length < 2) return 'Each team needs a Spymaster and at least one Operative. Only two or three of you? Leave one team empty and race the ghost team.';
   const n = pool(room.settings.packs, room.settings.customWords).length;
   return n < room.settings.size ? `This board needs ${room.settings.size} words and you have ${n}. Pick a pack or add words.` : null;
 }
@@ -65,69 +81,132 @@ function Lobby({ room, send }: { room: RoomView; send: Send }) {
   const me = room.members.find((m) => m.id === room.you)!;
   const ghost = !problem && TEAMS.find((t) => !room.members.some((m) => m.seat?.team === t));
   const watching = room.members.filter((m) => !m.seat);
-  const person = (m: Member) => <span key={m.id} className={`person ${m.online ? '' : 'away'}`}>{m.name}{m.id === room.you && ' (you)'}{m.id === room.hostId && <small>host</small>}
-    {host && m.id !== room.you && <button className="x" onClick={() => confirm(`Remove ${m.name} from this party?`) && send({ type: 'kick', userId: m.id })} aria-label={`Remove ${m.name}`}>×</button>}</span>;
-  return <main className="page lobby">
-    <div className="bar"><h1>Pick your side</h1><Invite room={room} /></div>
-    <div className="sides">{TEAMS.map((t) => {
-      const keeper = room.members.find((m) => m.seat?.team === t && m.seat.role === 'keeper');
-      const crew = room.members.filter((m) => m.seat?.team === t && m.seat.role === 'crew');
-      return <section key={t} className={`side ${t}`} aria-label={LABEL[t]}>
-        <h2>{LABEL[t]}</h2>
-        <div className="post"><h3>Clue-giver</h3>
-          {keeper ? person(keeper) : <button onClick={() => send({ type: 'sit', team: t, role: 'keeper' })}>Give clues</button>}</div>
-        <div className="post"><h3>Guessers</h3>
-          {crew.map(person)}
-          {!(me.seat?.team === t && me.seat.role === 'crew') && <button onClick={() => send({ type: 'sit', team: t, role: 'crew' })}>Guess</button>}</div>
-      </section>;
-    })}</div>
-    <div className="watching">{watching.length > 0 && <><span>Watching:</span>{watching.map(person)}</>}
-      {me.seat && <button className="link" onClick={() => send({ type: 'stand' })}>Leave my seat</button>}</div>
-    <div className="startbar">
-      {host ? <><button className="primary big" disabled={!!problem} onClick={() => send({ type: 'start' })}>{ghost ? 'Race the ghost team' : 'Start game'}</button>
-        <button className="big" onClick={() => send({ type: 'shuffle' })}>Shuffle teams</button></>
-        : <strong>{problem ? 'Getting ready' : `Waiting for ${nameOf(room, room.hostId)} to start`}</strong>}
-      {problem ? <span>{problem}</span> : ghost && <span>Nobody is on {LABEL[ghost]}, so a ghost team will play it. This game won’t be rated.</span>}
+  return <div className="lobby">
+    <header className="room-top">
+      <div className="room-top-left"><PartyPill room={room} /><Link className="pill" to="/">Home</Link></div>
+      <div className="room-top-right"><Link className="pill" to="/rules">How to play</Link></div>
+    </header>
+    <div className="spectators">
+      {watching.length > 0 ? <>
+        <span className="spec-label">Spectators</span>
+        {watching.map((m) => <span key={m.id} className={`spec ${m.online ? '' : 'away'}`}>
+          <Avatar seed={m.id} size="sm" /><span className="plate">{m.name}{m.id === room.you && ' (you)'}</span>
+          {host && m.id !== room.you && <button type="button" className="x" onClick={() => confirm(`Remove ${m.name} from this party?`) && send({ type: 'kick', userId: m.id })} aria-label={`Remove ${m.name}`}>×</button>}
+        </span>)}
+      </> : <span className="spec-label quiet">Pick a role below to take a seat</span>}
+      {me.seat && <button type="button" className="link leave-seat" onClick={() => send({ type: 'stand' })}>Leave my seat</button>}
     </div>
-    <div className="under"><SettingsPanel room={room} send={send} host={host} /><Chat room={room} send={send} /></div>
-  </main>;
+    <div className="lobby-grid">
+      <TeamColumn team="tangerine" room={room} send={send} host={host} me={me} />
+      <SettingsPanel room={room} send={send} host={host} />
+      <TeamColumn team="teal" room={room} send={send} host={host} me={me} />
+    </div>
+    <div className="startbar">
+      {host ? <button type="button" className="primary big" disabled={!!problem} onClick={() => send({ type: 'start' })}>{ghost ? 'Race the ghost team' : 'Start game'}</button>
+        : <div className="waiting-note"><strong>{problem ? 'Getting ready' : `Waiting for ${nameOf(room, room.hostId)} to start`}</strong></div>}
+      {problem && <p className="note-msg" role="status">{problem}</p>}
+      {!problem && ghost && <p className="note-msg">Nobody is on {LABEL[ghost]}, so a ghost team will play it. This game won’t be rated.</p>}
+    </div>
+    <div className="lobby-foot"><Chat room={room} send={send} /></div>
+  </div>;
+}
+
+function TeamColumn({ team, room, send, host, me }: { team: Team; room: RoomView; send: Send; host: boolean; me: Member }) {
+  const seated = (role: Seat['role']) => room.members.filter((m) => m.seat?.team === team && m.seat.role === role);
+  const card = (role: Seat['role'], title: string, kind: string) => {
+    const people = seated(role);
+    const mine = me.seat?.team === team && me.seat.role === role;
+    return <div className={`role-card ${kind}`}>
+      <h3>{title}</h3>
+      <div className="seats">
+        {people.map((m) => <div key={m.id} className={`seat filled ${m.online ? '' : 'away'}`}>
+          <span className="seat-pic">
+            <Avatar seed={m.id} size="lg" />
+            {m.id === room.hostId && <span className="crown" title="Host" aria-hidden>★</span>}
+          </span>
+          <span className="plate">{m.name}{m.id === room.you && ' (you)'}</span>
+          {host && m.id !== room.you && <button type="button" className="x" onClick={() => confirm(`Remove ${m.name} from this party?`) && send({ type: 'kick', userId: m.id })} aria-label={`Remove ${m.name}`}>×</button>}
+        </div>)}
+        {people.length === 0 && <span className="empty-seat" aria-hidden>Open seat</span>}
+      </div>
+      {!mine && <button type="button" className="join" onClick={() => send({ type: 'sit', team, role })} aria-label={`Join ${LABEL[team]} as ${role === 'crew' ? 'Operative' : 'Spymaster'}`}>Join team</button>}
+    </div>;
+  };
+  return <section className={`team-col ${team}`} aria-label={LABEL[team]}>
+    <h2 className="team-head">{LABEL[team]} <small>team</small></h2>
+    {card('crew', 'Operatives', 'op')}
+    {card('keeper', 'Spymasters', 'spy')}
+  </section>;
 }
 
 const TIMES: [number, string][] = [[0, 'Off'], [60, '1 min'], [90, '1½ min'], [120, '2 min'], [180, '3 min'], [300, '5 min']];
+const timeName = (t: number) => TIMES.find(([v]) => v === t)?.[1] ?? 'Off';
+const VIS: Record<Settings['visibility'], string> = { link: 'With the link', friends: 'Friends only', public: 'Anyone' };
 
 function SettingsPanel({ room, send, host }: { room: RoomView; send: Send; host: boolean }) {
   const s = room.settings;
   const set = (patch: Partial<Settings>) => send({ type: 'settings', patch });
+  const [sheet, setSheet] = useState<null | 'packs' | 'timer'>(null);
   const [words, setWords] = useState(s.customWords.join('\n'));
   const typed = parseCustomWords(words);
   const unsaved = typed.join() !== s.customWords.join();
-  if (!host) return <section className="settings" aria-label="Game settings">
-    <h2>What you’re playing</h2>
-    <ul className="plain">
-      <li>Words from {[...PACKS.filter((p) => s.packs.includes(p.id)).map((p) => p.name), ...(s.customWords.length ? [`the host’s own list of ${s.customWords.length}`] : [])].join(', ') || 'nowhere yet'}</li>
-      <li>{s.size} words on the board</li>
-      <li>{s.timer ? `${TIMES.find(([t]) => t === s.timer)![1]} per turn` : 'No turn timer'}</li>
-      <li>{s.rated ? 'Rated game' : 'Casual game, no rating changes'}</li>
-      {s.lift && <li>Each Clue-giver may clear one neutral word</li>}
-    </ul>
-    <small>{nameOf(room, room.hostId)} is the host and can change these.</small>
+  const packNames = [...PACKS.filter((p) => s.packs.includes(p.id)).map((p) => p.name), ...(s.customWords.length ? [`${s.customWords.length} of your own`] : [])];
+  const summary = packNames.join(', ') || 'Pick some words';
+  if (!host) return <section className="settings glass" aria-label="Game settings">
+    <h2>Game settings</h2>
+    <div className="setting-row static"><span className="setting-label">Board<span className="setting-val">{s.size === 25 ? 'Classic · 25 words' : 'Quick · 16 words'}</span></span></div>
+    <div className="setting-row static"><span className="setting-label">Words<span className="setting-val">{summary}</span></span></div>
+    <div className="setting-row static"><span className="setting-label">Timer<span className="setting-val">{timeName(s.timer)}</span></span></div>
+    <div className="setting-row static"><span className="setting-label">Who can join<span className="setting-val">{VIS[s.visibility]}</span></span></div>
+    <div className="setting-row static"><span className="setting-label">Ratings<span className="setting-val">{s.rated ? 'Rated game' : 'Casual game, no rating changes'}</span></span></div>
+    {s.lift && <div className="setting-row static"><span className="setting-label">Clear a bystander<span className="setting-val">Each Spymaster may remove one bystander word, once per game</span></span></div>}
+    <small className="settings-note">{nameOf(room, room.hostId)} is the host and can change these.</small>
   </section>;
-  return <section className="settings" aria-label="Game settings">
-    <h2>Words</h2>
-    <div className="packs">{PACKS.map((p) => { const on = s.packs.includes(p.id); return <button key={p.id} aria-pressed={on}
-      onClick={() => set({ packs: on ? s.packs.filter((x) => x !== p.id) : [...s.packs, p.id] })}><strong>{p.name}</strong><small>{p.about}</small></button>; })}</div>
-    <details open={s.customWords.length > 0 || undefined}><summary>Add your own words{s.customWords.length > 0 && ` (${s.customWords.length})`}</summary>
-      <label>One per line, or separated by commas<textarea rows={5} value={words} onChange={(e) => setWords(e.target.value)} placeholder={'Grandma\nRoad trip\nThat one café'} /></label>
-      <button disabled={!unsaved} onClick={() => { set({ customWords: typed }); setWords(typed.join('\n')); }}>{unsaved ? `Use ${plural(typed.length, 'word')}` : 'Saved'}</button>
-      <small>Turn every pack off to play with only your words.</small></details>
-    <h2>Game</h2>
-    <div className="opts">
-      <span>Who can join</span><Choice label="Who can join" value={s.visibility} onChange={(visibility) => set({ visibility })} options={[['link', 'With the link'], ['friends', 'Friends'], ['public', 'Anyone']]} />
-      <span>Turn timer</span><Choice label="Turn timer" value={s.timer} onChange={(timer) => set({ timer })} options={TIMES} />
-      <span>Board</span><Choice label="Board" value={s.size} onChange={(size) => set({ size })} options={[[25, 'Full, 25 words'], [16, 'Quick, 16 words']]} />
-      <span>Ratings</span><Choice label="Ratings" value={+s.rated} onChange={(v) => set({ rated: !!v })} options={[[1, 'Rated'], [0, 'Casual']]} />
-      <span>Clear a neutral<small>Once per game, each Clue-giver may remove a neutral word</small></span><Choice label="Clear a neutral" value={+s.lift} onChange={(v) => set({ lift: !!v })} options={[[0, 'Off'], [1, 'On']]} />
+  return <section className="settings glass" aria-label="Game settings">
+    <h2>Game settings</h2>
+    <div className="segs" role="group" aria-label="Board">
+      <button type="button" className="seg" aria-pressed={s.size === 25} onClick={() => set({ size: 25 })}>Classic<small>25 words</small></button>
+      <button type="button" className="seg" aria-pressed={s.size === 16} onClick={() => set({ size: 16 })}>Quick<small>16 words</small></button>
     </div>
+    <button type="button" className="setting-row as-btn" onClick={() => setSheet('packs')}>
+      <span className="ico cards" aria-hidden />
+      <span className="setting-label">Word packs<span className="setting-val">{summary}</span></span>
+    </button>
+    <button type="button" className="setting-row as-btn" onClick={() => setSheet('timer')}>
+      <span className="ico clock" aria-hidden />
+      <span className="setting-label">Timer<span className="setting-val">{timeName(s.timer)}</span></span>
+    </button>
+    <div className="setting-row static col">
+      <span className="setting-label">Who can join</span>
+      <Choice label="Who can join" value={s.visibility} onChange={(visibility) => set({ visibility })} options={[['link', 'Link'], ['friends', 'Friends'], ['public', 'Anyone']]} />
+    </div>
+    <div className="setting-row static col">
+      <span className="setting-label">Ratings</span>
+      <Choice label="Ratings" value={+s.rated} onChange={(v) => set({ rated: !!v })} options={[[1, 'Rated'], [0, 'Casual']]} />
+    </div>
+    <div className="setting-row static col">
+      <span className="setting-label">Clear a bystander<span className="setting-val">Each Spymaster may remove one bystander word, once per game</span></span>
+      <Choice label="Clear a bystander" value={+s.lift} onChange={(v) => set({ lift: !!v })} options={[[0, 'Off'], [1, 'On']]} />
+    </div>
+    <div className="outlined-row">
+      <button type="button" className="pill soft" disabled={!room.members.some((m) => m.seat)} onClick={() => send({ type: 'reset' })}>Reset teams</button>
+      <button type="button" className="pill soft" onClick={() => send({ type: 'shuffle' })}>Randomize teams</button>
+    </div>
+    <small className="settings-note">This party has its own link. Share the code above to invite more people.</small>
+    {sheet === 'packs' && <Sheet title="Word packs" onClose={() => setSheet(null)}>
+      <div className="packs">{PACKS.map((p) => { const on = s.packs.includes(p.id); return <button key={p.id} type="button" aria-pressed={on}
+        onClick={() => set({ packs: on ? s.packs.filter((x) => x !== p.id) : [...s.packs, p.id] })}><strong>{p.name}</strong><small>{p.about}</small></button>; })}</div>
+      <details open={s.customWords.length > 0 || undefined}><summary>Add your own words{s.customWords.length > 0 && ` (${s.customWords.length})`}</summary>
+        <label>One per line, or separated by commas<textarea rows={5} value={words} onChange={(e) => setWords(e.target.value)} placeholder={'Grandma\nRoad trip\nThat one café'} /></label>
+        <button type="button" disabled={!unsaved} onClick={() => { set({ customWords: typed }); setWords(typed.join('\n')); }}>{unsaved ? `Use ${plural(typed.length, 'word')}` : 'Saved'}</button>
+        <small>Turn every pack off to play with only your words.</small></details>
+      <div className="sheet-actions"><button type="button" className="primary" onClick={() => setSheet(null)}>Done</button></div>
+    </Sheet>}
+    {sheet === 'timer' && <Sheet title="Turn timer" onClose={() => setSheet(null)}>
+      <div className="seg-grid">{TIMES.map(([t, label]) => <button key={t} type="button" className="seg" aria-pressed={s.timer === t}
+        onClick={() => { set({ timer: t }); setSheet(null); }}>{label}</button>)}</div>
+      <p className="note">Each phase of a turn gets its own clock. When it runs out, the turn moves on.</p>
+    </Sheet>}
   </section>;
 }
 
@@ -135,42 +214,94 @@ function SettingsPanel({ room, send, host }: { room: RoomView; send: Send; host:
 
 function Table({ room, game: g, send, skew }: { room: RoomView; game: GameView; send: Send; skew: { current: number } }) {
   const [lifting, setLifting] = useState(false);
+  const [rules, setRules] = useState(false);
+  const [guide, setGuide] = useState(false);
   const job = jobNow(room), seat = g.roster[room.you];
   const canLift = job === 'signal' && g.lift && !g.liftUsed[g.turn] && g.key.some((t, i) => t === 'fog' && !g.revealed[i]);
   useEffect(() => { if (!canLift) setLifting(false); }, [canLift]);
+  useEffect(() => { setGuide(false); setRules(false); }, [g.id]);
+  const hasMine = job === 'guess' && Object.entries(room.marks).some(([i, ids]) => !g.revealed[Number(i)] && ids.includes(room.you));
 
   const tap = (i: number) => {
     if (g.revealed[i]) return undefined;
     if (lifting) return g.key[i] === 'fog' ? () => { send({ type: 'lift', i }); setLifting(false); } : undefined;
     return job === 'guess' ? () => send({ type: 'mark', i }) : undefined;
   };
-  return <main className={`table ${seat?.role === 'keeper' ? 'knows' : ''} ${g.phase === 'over' ? 'over' : ''}`}>
-    {TEAMS.map((t) => <TeamPanel key={t} team={t} room={room} game={g} />)}
-    <div className="middle">
-      {g.phase === 'over' ? <Result room={room} game={g} send={send} />
-        : <Signal room={room} game={g} send={send} skew={skew} canLift={canLift} lifting={lifting} setLifting={setLifting} />}
-      <div className="board" style={{ '--cols': g.size === 25 ? 5 : 4 } as object}>
-        {g.words.map((w, i) => {
-          const marks = room.marks[i] ?? [];
-          return <TileCard key={`${g.id}${i}`} word={w} tile={g.key[i]} up={g.revealed[i]} onTap={tap(i)} picking={lifting && g.key[i] === 'fog' && !g.revealed[i]}
-            marks={marks.map((id) => nameOf(room, id))} mine={marks.includes(room.you)} onUncover={job === 'guess' ? () => send({ type: 'guess', i }) : undefined} />;
-        })}
+  return <>
+    <main className={`table ${seat?.role === 'keeper' ? 'knows' : ''} ${g.phase === 'over' ? 'over' : ''}`} data-turn={g.phase === 'over' ? 'over' : g.turn}>
+      <header className="room-top topbar">
+        <div className="room-top-left"><PartyPill room={room} /><Link className="pill" to="/">Home</Link></div>
+        <div className="room-top-right">
+          {seat && <span className="pill tag">{LABEL[seat.team]} · {LABEL[seat.role]}</span>}
+          <button type="button" className="pill" onClick={() => setGuide((v) => !v)} aria-expanded={guide}>Quick guide</button>
+          <button type="button" className="pill" onClick={() => setRules(true)}>Rules</button>
+        </div>
+      </header>
+      <TeamPanel team="tangerine" room={room} game={g} />
+      <div className="middle">
+        {g.phase === 'over' ? <ResultTitle room={room} game={g} /> : <Prompt room={room} game={g} lifting={lifting} hasMine={hasMine} />}
+        <div className="board" style={{ '--cols': g.size === 25 ? 5 : 4 } as object}>
+          {g.words.map((w, i) => {
+            const marks = room.marks[i] ?? [];
+            return <TileCard key={`${g.id}${i}`} word={w} tile={g.key[i]} up={g.revealed[i]} onTap={tap(i)} picking={lifting && g.key[i] === 'fog' && !g.revealed[i]}
+              marks={marks.map((id) => ({ name: nameOf(room, id), seed: id }))} mine={marks.includes(room.you)} onUncover={job === 'guess' ? () => send({ type: 'guess', i }) : undefined} />;
+          })}
+        </div>
+        {g.phase === 'over' ? <ResultActions room={room} game={g} send={send} /> : <Signal room={room} game={g} send={send} skew={skew} canLift={canLift} lifting={lifting} setLifting={setLifting} />}
+        {g.phase !== 'over' && <Leaving room={room} game={g} send={send} skew={skew} />}
       </div>
-      {g.phase !== 'over' && <Leaving room={room} game={g} send={send} skew={skew} />}
-    </div>
-    <aside className="aside"><Log room={room} game={g} /><Chat room={room} send={send} /><Invite room={room} /></aside>
-  </main>;
+      <aside className="side"><Log room={room} game={g} /><Chat room={room} send={send} /></aside>
+      <TeamPanel team="teal" room={room} game={g} />
+    </main>
+    {rules && <div className="modal-backdrop" onClick={() => setRules(false)}>
+      <div className="modal rules-modal glass" role="dialog" aria-modal="true" aria-label="Rules" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="icon-btn modal-close" onClick={() => setRules(false)} aria-label="Close rules">×</button>
+        <RulesBody />
+      </div>
+    </div>}
+    {guide && <div className="quickguide glass" role="dialog" aria-label="Quick guide">
+      <QuickGuide room={room} game={g} onClose={() => setGuide(false)} />
+    </div>}
+  </>;
 }
 
 function TeamPanel({ team, room, game: g }: { team: Team; room: RoomView; game: GameView }) {
   const people = (role: Seat['role']) => Object.entries(g.roster).filter(([, s]) => s.team === team && s.role === role).map(([id]) => {
     const here = room.members.find((m) => m.id === id)?.online;
-    return <li key={id} className={here ? '' : 'away'}>{nameOf(room, id)}{!here && <small> away</small>}</li>;
+    return <div key={id} className={`seat ${here ? '' : 'away'}`}>
+      <Avatar seed={id} size="md" />
+      <span className="plate">{nameOf(room, id)}</span>
+      {!here && <small className="away-tag">away</small>}
+    </div>;
   });
   return <section className={`panel ${team} ${g.phase !== 'over' && g.turn === team ? 'active' : ''}`} aria-label={LABEL[team]}>
-    <div className="score"><h2>{LABEL[team]}</h2><b aria-label={`${g.left[team]} words left`}>{g.left[team]}</b></div>
-    {g.ghost === team ? <p>Ghost team</p> : <><h3>Clue-giver</h3><ul>{people('keeper')}</ul><h3>Guessers</h3><ul>{people('crew')}</ul></>}
+    <div className="panel-head">
+      <h2>{LABEL[team]} <small>team</small></h2>
+      <b className="left-count" aria-label={`${g.left[team]} words left`}>{g.left[team]}</b>
+    </div>
+    {g.ghost === team ? <div className="role-card ghost"><h3>Operatives</h3><p>Ghost team</p></div> : <>
+      <div className="role-card op"><h3>Operatives</h3><div className="seats">{people('crew')}</div></div>
+      <div className="role-card spy"><h3>Spymasters</h3><div className="seats">{people('keeper')}</div></div>
+    </>}
   </section>;
+}
+
+function Prompt({ room, game: g, lifting, hasMine }: { room: RoomView; game: GameView; lifting: boolean; hasMine: boolean }) {
+  const job = jobNow(room), seat = g.roster[room.you], mine = seat?.team === g.turn;
+  const ids = (role: Seat['role']) => Object.entries(g.roster).filter(([, s]) => s.team === g.turn && s.role === role).map(([id]) => id);
+  const who = (id: string) => <span className="who" key={id}><Avatar seed={id} size="xs" />{nameOf(room, id)}</span>;
+  const spies = ids('keeper'), ops = ids('crew');
+  let content: ReactNode;
+  if (g.phase === 'signal') {
+    if (job === 'signal') content = lifting ? 'Pick a bystander word to clear' : 'Give your Operatives a clue';
+    else if (mine && seat?.role === 'crew' && spies.length) content = <>Wait for {who(spies[0])} to give you a clue</>;
+    else if (spies.length) content = <>Wait for your turn, {who(spies[0])} is giving a clue</>;
+    else content = 'Wait for the clue';
+  } else if (job === 'guess') content = hasMine ? 'Tap the check to confirm your choice' : 'Tap on cards you think match the clue';
+  else if (mine) content = 'Your Operatives are guessing now';
+  else if (ops.length) content = <>Wait for your turn, {who(ops[0])} is guessing now</>;
+  else content = 'Wait for the guess';
+  return <div className="prompt" role="status">{content}</div>;
 }
 
 function Signal({ room, game: g, send, skew, canLift, lifting, setLifting }: {
@@ -180,55 +311,99 @@ function Signal({ room, game: g, send, skew, canLift, lifting, setLifting }: {
   const secs = useCountdown(g.endsAt, skew);
   const clock = secs !== null && <span className={`clock ${secs <= 10 ? 'low' : ''}`} role="timer">{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, '0')}</span>;
   const who = mine ? 'Your' : LABEL[g.turn];
-  if (g.phase === 'signal') return <div className={`signalbar ${g.turn}`}>
-    {job === 'signal' ? lifting ? <><span>Pick a neutral word to clear.</span><button onClick={() => setLifting(false)}>Never mind</button></>
-      : <SignalForm key={g.log.length} game={g} send={send} extra={canLift && <button type="button" onClick={() => setLifting(true)}>Clear a neutral</button>} />
-      : <span role="status">{who} Clue-giver is thinking…</span>}
-    {clock}
-  </div>;
+  if (g.phase === 'signal') {
+    if (job === 'signal' && lifting) return <div className={`cluebar ${g.turn}`}>
+      <span className="clue-wait">Tap a bystander word on the board to clear it.</span>
+      <button type="button" className="pill soft" onClick={() => setLifting(false)}>Never mind</button>
+      {clock}
+    </div>;
+    if (job === 'signal') return <div className={`cluebar ${g.turn}`}>
+      <SignalForm key={g.log.length} game={g} send={send} canLift={canLift} onLift={() => setLifting(true)} />
+      {clock}
+    </div>;
+    return <div className={`cluebar ${g.turn} waiting`}>
+      <span className="clue-wait" role="status">{mine ? 'Your Operatives are waiting for your clue…' : `Waiting for the ${LABEL[g.turn]} team…`}</span>
+      {clock}
+    </div>;
+  }
   const s = g.signal!;
-  return <div className={`signalbar ${g.turn}`}>
+  return <div className={`cluebar ${g.turn} guess`}>
     <span className="sr" role="status">{who} clue is {s.word}, {s.count ?? 'unlimited'}</span>
-    <strong className="flash" key={s.word}>{s.word}</strong><b className="num" title={s.count === null ? 'Unlimited' : undefined}>{s.count ?? '∞'}</b>
-    <span className="hint">{job === 'guess' ? (g.guessesLeft === null ? 'Guess as many as you like' : `${plural(g.guessesLeft, 'guess', 'guesses')} left`) : mine ? 'Your team is guessing' : `${who} is guessing`}</span>
-    {job === 'guess' && <button disabled={g.guessedThisTurn === 0} title={g.guessedThisTurn ? undefined : 'Guess at least one word first'} onClick={() => send({ type: 'pass' })}>End turn</button>}
+    <div className="clue-display"><strong>{s.word}</strong></div>
+    <b className="clue-num" title={s.count === null ? 'Unlimited' : undefined}>{s.count ?? '∞'}</b>
+    <span className="clue-hint">{job === 'guess' ? (g.guessesLeft === null ? 'Guess as many as you like' : `${plural(g.guessesLeft, 'guess', 'guesses')} left`) : mine ? 'Your team is guessing' : `${who} team is guessing`}</span>
+    {job === 'guess' && <button type="button" className="pill soft" disabled={g.guessedThisTurn === 0} title={g.guessedThisTurn ? undefined : 'Guess at least one word first'} onClick={() => send({ type: 'pass' })}>End turn</button>}
     {clock}
   </div>;
 }
 
-function SignalForm({ game: g, send, extra }: { game: GameView; send: Send; extra: React.ReactNode }) {
+function SignalForm({ game: g, send, canLift, onLift }: { game: GameView; send: Send; canLift: boolean; onLift: () => void }) {
   const [word, setWord] = useState('');
   const [count, setCount] = useState('');
+  const [picking, setPicking] = useState(false);
   const problem = word.trim() ? signalProblem(word, g.words.filter((_, i) => !g.revealed[i])) : null;
+  const ready = !!word.trim() && count !== '' && !problem;
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!problem) send({ type: 'signal', word, count: count === 'all' ? null : Number(count) });
+    if (ready) send({ type: 'signal', word, count: count === 'all' ? null : Number(count) });
   };
-  return <form className="signalform" onSubmit={submit}>
-    <input aria-label="Your one-word clue" placeholder="One-word clue" value={word} onChange={(e) => setWord(e.target.value)} required maxLength={30} autoComplete="off" autoCapitalize="characters" spellCheck={false} autoFocus aria-invalid={!!problem} />
-    <select aria-label="How many words it points to" value={count} onChange={(e) => setCount(e.target.value)} required>
-      <option value="" disabled>How many?</option>{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <option key={n}>{n}</option>)}<option value="0">0 (none of ours)</option><option value="all">Unlimited</option>
-    </select>
-    <button className="primary" disabled={!!problem}>Give clue</button>{extra}
-    {problem && <small role="alert">{problem}</small>}
-  </form>;
+  const pick = (v: string) => { setCount(v); setPicking(false); };
+  return <>
+    <form className="signalform" onSubmit={submit}>
+      {canLift && <button type="button" className="pill soft clue-extra" onClick={onLift} title="Once per game, remove one bystander word">Clear a bystander</button>}
+      <input aria-label="Your one-word clue" placeholder="Your clue" value={word} onChange={(e) => setWord(e.target.value)} required maxLength={30} autoComplete="off" autoCapitalize="characters" spellCheck={false} autoFocus aria-invalid={!!problem} />
+      <button type="button" className={`count-btn${count !== '' ? ' set' : ''}`} aria-label="How many words it points to" aria-haspopup="dialog" onClick={() => setPicking(true)}>{count === '' ? '–' : count === 'all' ? '∞' : count}</button>
+      <button type="submit" className="send-btn" aria-label="Give clue" disabled={!ready}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden><path d="M12 4l-1.6 1.6 5.6 5.6H4v2.2h12l-5.6 5.6L12 20.6 20.6 12z" fill="currentColor" /></svg></button>
+      {problem && <small className="form-alert" role="alert">{problem}</small>}
+    </form>
+    {picking && <Sheet title="How many words?" onClose={() => setPicking(false)}>
+      <div className="num-grid" role="group" aria-label="Number of words">
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <button key={n} type="button" aria-pressed={count === String(n)} onClick={() => pick(String(n))}>{n}</button>)}
+        <button type="button" aria-pressed={count === 'all'} onClick={() => pick('all')}>∞</button>
+      </div>
+      <p className="note">0 means none of your words. ∞ means as many as you like.</p>
+    </Sheet>}
+  </>;
 }
 
-function Result({ room, game: g, send }: { room: RoomView; game: GameView; send: Send }) {
+function ResultTitle({ room, game: g }: { room: RoomView; game: GameView }) {
+  const seat = g.roster[room.you], w = g.winner;
+  const title = !w ? 'Game called off' : !seat ? `${LABEL[w]} team wins!` : seat.team === w ? 'Your team wins!' : 'Opposing team wins!';
+  return <div className={`result prompt ${w ?? 'none'} ${seat && w ? (seat.team === w ? 'win' : 'loss') : ''}`} role="status">
+    <strong className="result-title">{title}</strong>
+  </div>;
+}
+
+function ResultActions({ room, game: g, send }: { room: RoomView; game: GameView; send: Send }) {
   const seat = g.roster[room.you], host = room.hostId === room.you, d = room.deltas?.[room.you];
   const w = g.winner;
   const loser = w && LABEL[other(w)];
   const last = g.log[g.log.length - 1];
   const how = !w ? 'Nobody wins and no ratings change.' : {
-    found: 'Every word found.', reef: `${loser} hit the trap${last?.t === 'guess' ? ` on ${g.words[last.i]}` : ''}.`,
+    found: 'Every word found.', reef: `${loser} hit the Assassin${last?.t === 'guess' ? ` on ${g.words[last.i]}` : ''}.`,
     concede: `${loser} conceded.`, claim: `${loser} left the game.`, calledoff: '',
   }[g.reason!];
-  return <div className={`signalbar result ${w ?? 'none'}`} role="status">
-    <div><strong>{!w ? 'Game called off' : seat ? (seat.team === w ? 'You win!' : `${LABEL[w]} wins`) : `${LABEL[w]} wins`}</strong>
-      <span>{how}{g.rated && d && ` You: ${signed(d.overall)} overall, ${signed(d.role)} as ${LABEL[seat.role]}.`}{w && !g.rated && ' Casual game, so ratings stay put.'}</span></div>
-    {host ? <span className="row"><button className="primary" onClick={() => send({ type: 'start' })}>Play again</button><button onClick={() => send({ type: 'lobby' })}>Change teams</button></span>
-      : <span>Waiting for {nameOf(room, room.hostId)} to start the next one</span>}
+  return <div className="result-actions-wrap">
+    <p className="result-how">{how}{g.rated && d && seat && ` You: ${signed(d.overall)} overall, ${signed(d.role)} as ${LABEL[seat.role]}.`}{w && !g.rated && ' Casual game, so ratings stay put.'}</p>
+    {host ? <div className="result-actions"><button type="button" className="primary" onClick={() => send({ type: 'start' })}>Play again</button><button type="button" className="pill" onClick={() => send({ type: 'lobby' })}>Change teams</button></div>
+      : <p className="result-wait">Waiting for {nameOf(room, room.hostId)} to start the next one</p>}
   </div>;
+}
+
+function QuickGuide({ room, game: g, onClose }: { room: RoomView; game: GameView; onClose: () => void }) {
+  const job = jobNow(room);
+  const tip = job === 'signal'
+    ? { title: 'Give your Operatives a clue', body: 'Type one word, pick a number — how many of your team’s words it points to — then press the green arrow. You can’t say a word that is still on the board, or a form of one.' }
+    : job === 'guess'
+      ? { title: 'Let your team guess', body: 'Tap a card to mark it for your team, then tap the green check to confirm the guess. One of yours keeps the turn going. A bystander or an enemy word ends it. The Assassin loses the game.' }
+      : g.phase === 'guess'
+        ? { title: 'Stay quiet and watch', body: 'Your Operatives are guessing. Spymasters can’t chat while a game is on. When the turn ends, the board and the clue bar will tell you what to do next.' }
+        : { title: 'Waiting for your turn', body: 'Watch the prompt above the board. If you are the Spymaster, you will get a clue box at the bottom. If you are an Operative, wait for your Spymaster’s clue and then tap the cards you think match it.' };
+  return <>
+    <div className="qg-head"><h3>{tip.title}</h3><button type="button" className="icon-btn" onClick={onClose} aria-label="Close quick guide">×</button></div>
+    <p>{tip.body}</p>
+    <div className="qg-actions"><button type="button" className="primary" onClick={onClose}>Got it</button></div>
+  </>;
 }
 
 function Leaving({ room, game: g, send, skew }: { room: RoomView; game: GameView; send: Send; skew: { current: number } }) {
@@ -237,12 +412,12 @@ function Leaving({ room, game: g, send, skew }: { room: RoomView; game: GameView
   if (!seat) return <p className="leaving">You’re watching. Pick a seat when this game ends.</p>;
   const keeperHere = room.members.some((m) => m.online && g.roster[m.id]?.team === seat.team && g.roster[m.id].role === 'keeper');
   if (room.callOff && room.callOff !== seat.team) return <p className="leaving asked"><span>{LABEL[room.callOff]} wants to call this game off. Ratings won’t change.</span>
-    <button onClick={() => send({ type: 'callOff' })}>Call it off</button><button onClick={() => send({ type: 'keepPlaying' })}>Keep playing</button></p>;
+    <span className="row"><button type="button" className="pill soft" onClick={() => send({ type: 'callOff' })}>Call it off</button><button type="button" className="pill soft" onClick={() => send({ type: 'keepPlaying' })}>Keep playing</button></span></p>;
   return <p className="leaving">
-    {wait !== null && (wait ? <span>The other team has left. You can claim the win in {wait}s.</span> : <button onClick={() => send({ type: 'claim' })}>Claim the win</button>)}
-    {room.callOff ? <><span>Waiting for the other team to agree to call it off.</span><button className="link" onClick={() => send({ type: 'keepPlaying' })}>Keep playing</button></>
-      : <button className="link" onClick={() => send({ type: 'callOff' })}>{g.ghost ? 'Stop this game' : 'Ask to call it off'}</button>}
-    {(seat.role === 'keeper' || !keeperHere) && <button className="link" onClick={() => confirm('Concede this game? It counts as a loss.') && send({ type: 'concede' })}>Concede</button>}
+    {wait !== null && (wait ? <span>The other team has left. You can claim the win in {wait}s.</span> : <button type="button" className="pill soft" onClick={() => send({ type: 'claim' })}>Claim the win</button>)}
+    {room.callOff ? <><span>Waiting for the other team to agree to call it off.</span><button type="button" className="link" onClick={() => send({ type: 'keepPlaying' })}>Keep playing</button></>
+      : <button type="button" className="link" onClick={() => send({ type: 'callOff' })}>{g.ghost ? 'Stop this game' : 'Ask to call it off'}</button>}
+    {(seat.role === 'keeper' || !keeperHere) && <button type="button" className="link" onClick={() => confirm('Concede this game? It counts as a loss.') && send({ type: 'concede' })}>Concede</button>}
   </p>;
 }
 
@@ -258,8 +433,8 @@ function Log({ room, game: g }: { room: RoomView; game: GameView }) {
     if (e.t === 'lift') return <>{who} cleared <b>{g.words[e.i]}</b></>;
     return <>{who} picked <b>{g.words[e.i]}</b> <i className={`chip ${e.tile}`}>{LABEL[e.tile]}</i></>;
   };
-  return <section className="log"><h2>Game log</h2>
-    {g.log.length ? <ol ref={end}>{g.log.map((e, i) => <li key={i} className={`${e.team} ${e.t}`}>{line(e)}</li>)}</ol> : <p>{LABEL[g.first]} goes first, with one extra word to find.</p>}</section>;
+  return <section className="log glass"><h2>Game log</h2>
+    {g.log.length ? <ol ref={end}>{g.log.map((e, i) => <li key={i} className={`${e.team} ${e.t}`}>{line(e)}</li>)}</ol> : <p className="quiet">{LABEL[g.first]} goes first, with one extra word to find.</p>}</section>;
 }
 
 function Chat({ room, send }: { room: RoomView; send: Send }) {
@@ -269,10 +444,10 @@ function Chat({ room, send }: { room: RoomView; send: Send }) {
   const muted = live && g.roster[room.you]?.role !== 'crew';
   const latest = room.chat[room.chat.length - 1]?.at;
   useEffect(() => { box.current?.scrollTo(0, box.current.scrollHeight); }, [latest]);
-  return <section className="chat"><h2>Chat</h2>
+  return <section className="chat glass"><h2>Chat</h2>
     <ul ref={box}>{room.chat.length ? room.chat.map((c) => <li key={`${c.at}${c.by}`}><b>{c.name}</b> {c.text}</li>) : <li className="quiet">Everyone at the table can read this.</li>}</ul>
-    {muted ? <p className="quiet">{g.roster[room.you] ? 'Clue-givers stay quiet until the game ends.' : 'Only players can chat while a game is on.'}</p>
+    {muted ? <p className="quiet">{g.roster[room.you] ? 'Spymasters stay quiet until the game ends.' : 'Only players can chat while a game is on.'}</p>
       : <form className="row" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { send({ type: 'chat', text }); setText(''); } }}>
-        <input className="grow" aria-label="Message" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} autoComplete="off" /><button>Send</button></form>}
+        <input className="grow" aria-label="Message" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} autoComplete="off" /><button type="button" onClick={(e) => { e.preventDefault(); const f = e.currentTarget.form; if (text.trim()) { send({ type: 'chat', text }); setText(''); } f?.querySelector('input')?.focus(); }}>Send</button></form>}
   </section>;
 }

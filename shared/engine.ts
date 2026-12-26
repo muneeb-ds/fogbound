@@ -72,7 +72,7 @@ export function ghostTeam(roster: Record<string, Seat>): Team | null {
     const rest = other(ready[0]);
     if (!seats.some((s) => s.team === rest)) return rest;
   }
-  throw new RuleError('Each team needs a Clue-giver and at least one Guesser.');
+  throw new RuleError('Each team needs a Spymaster and at least one Operative.');
 }
 
 export const left = (g: Pick<Game, 'key' | 'revealed'>, team: Team) =>
@@ -83,7 +83,7 @@ function actor(g: Game, userId: string, role: Seat['role'], phase: Game['phase']
   const seat = g.roster[userId];
   if (!seat) throw new RuleError('You are watching this game.');
   if (seat.team !== g.turn) throw new RuleError('It is the other team’s turn.');
-  if (seat.role !== role) throw new RuleError(role === 'keeper' ? 'Only the Clue-giver can do that.' : 'Only Guessers can do that.');
+  if (seat.role !== role) throw new RuleError(role === 'keeper' ? 'Only the Spymaster can do that.' : 'Only Operatives can do that.');
   if (g.phase !== phase) throw new RuleError(phase === 'guess' ? 'Wait for your clue.' : 'You have already given a clue.');
   return seat;
 }
@@ -145,10 +145,10 @@ export function pass(g: Game, userId: string, now: number, rand?: Random) {
 }
 
 export function liftFog(g: Game, userId: string, i: number) {
-  if (!g.lift) throw new RuleError('Clearing neutral words is switched off for this game.');
+  if (!g.lift) throw new RuleError('Clearing bystander words is switched off for this game.');
   const { team } = actor(g, userId, 'keeper', 'signal');
   if (g.liftUsed[team]) throw new RuleError('You have already cleared a word this game.');
-  if (g.key[i] !== 'fog' || g.revealed[i]) throw new RuleError('Pick a hidden neutral word.');
+  if (g.key[i] !== 'fog' || g.revealed[i]) throw new RuleError('Pick a hidden bystander word.');
   g.liftUsed[team] = true;
   g.revealed[i] = true;
   g.log.push({ t: 'lift', team, by: userId, i });
@@ -189,7 +189,7 @@ function endTurn(g: Game, now: number, rand: Random = Math.random) {
   resetClock(g, now);
 }
 
-/** Hide everything this player must not know. Only seated Clue-givers see the key before the end. */
+/** Hide everything this player must not know. Only seated Spymasters see the key before the end. */
 export function viewFor(g: Game, userId: string): GameView {
   const seesAll = g.phase === 'over' || g.roster[userId]?.role === 'keeper';
   return {

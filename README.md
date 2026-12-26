@@ -1,8 +1,8 @@
 # Fogbound
 
-A two-team word game for the browser. One Clue-giver per team gives one-word clues, the Guessers find the words, and one word on the board is a trap.
+A two-team word game for the browser. Blue and Red each have one Spymaster who gives one-word clues, the Operatives find the words, and one word on the board is the Assassin.
 
-Accounts, friends, a shared leaderboard with separate Clue-giver, Guesser and overall Elo ratings, public and private parties, nine word packs, your own words, turn timers, and a ghost team to race when there are only two or three of you.
+Accounts, friends, a shared leaderboard with separate Spymaster, Operative and overall Elo ratings, public and private parties, nine word packs, your own words, turn timers, and a ghost team to race when there are only two or three of you.
 
 ## Run it on your computer
 
@@ -34,7 +34,7 @@ The free plan allows 100,000 requests a day, and live-game messages count at a t
 ## How it fits together
 
 - `worker/directory.ts` holds accounts, friends, ratings and results in one SQLite-backed Durable Object.
-- `worker/room.ts` runs one party each: seats, game, timer, chat and live connections. The secret key is only ever sent to Clue-givers. In the code, Clue-giver is `keeper`, Guesser is `crew`, Green is `tangerine` and Purple is `teal`; those keys are stored with results, so they stay put.
+- `worker/room.ts` runs one party each: seats, game, timer, chat and live connections. The secret key is only ever sent to Spymasters. In the code, Spymaster is `keeper`, Operative is `crew`, Blue is `tangerine` and Red is `teal`; those keys are stored with results, so they stay put.
 - `src/` is the React interface.
 
 ## Tests

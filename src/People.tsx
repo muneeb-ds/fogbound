@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { HeadToHead, HistoryRow, Player } from '../shared/types.ts';
 import { LABEL } from '../shared/types.ts';
-import { api, Choice, copy, go, Link, Note, percent, plural, share, signed, toast, useAction, useLoad, useMe, useSession } from './lib.tsx';
+import { api, Avatar, Choice, copy, go, Link, Note, percent, plural, share, signed, toast, useAction, useLoad, useMe, useSession } from './lib.tsx';
 
 interface Brief { username: string; name: string }
-const Who = ({ p }: { p: Brief }) => <div><strong>{p.name}</strong><small>@{p.username}</small></div>;
+const Who = ({ p }: { p: Brief }) => <span className="row" style={{ alignItems: 'center', gap: '.55rem' }}><Avatar seed={p.username} size="sm" /><span><strong>{p.name}</strong><br /><small>@{p.username}</small></span></span>;
 
 export function Friends() {
   const me = useMe();
@@ -67,9 +67,9 @@ export function Leaderboard() {
     <h1>Leaderboard</h1>
     <div className="best">
       {(['keeper', 'crew'] as const).map((k) => { const b = best(k); return <button key={k} className={k} onClick={() => setKind(k)}>
-        <span>Best {LABEL[k]}</span><strong>{b ? (b.id === me.id ? 'You' : b.name) : 'Nobody yet'}</strong>{b && <span>{b[k].rating}</span>}</button>; })}
+        <span>Best {LABEL[k]}</span><strong>{b ? (b.id === me.id ? 'You' : b.name) : 'Nobody yet'}</strong>{b && <span>Elo {b[k].rating}</span>}</button>; })}
     </div>
-    <Choice label="Rank by" value={kind} onChange={setKind} options={[['overall', 'Overall'], ['keeper', 'Clue-givers'], ['crew', 'Guessers']]} />
+    <Choice label="Rank by" value={kind} onChange={setKind} options={[['overall', 'Overall'], ['keeper', 'Spymasters'], ['crew', 'Operatives']]} />
     {error && <p className="error">{error}</p>}
     {data && <table className="ranks">
       <thead><tr><th>Rank</th><th>Player</th><th>Rating</th><th>Won</th><th>Lost</th>
@@ -99,13 +99,13 @@ export function Profile({ username }: { username: string }) {
   return <main className="page mid">
     <h1>{relation === 'self' ? 'Your results' : `You and ${p.name}`}</h1>
     {you && h ? <>
-      <p className="lead">{verdict('Clue-giver', you.keeper, p.keeper, p.name)} {verdict('Guesser', you.crew, p.crew, p.name)}</p>
+      <p className="lead">{verdict('Spymaster', you.keeper, p.keeper, p.name)} {verdict('Operative', you.crew, p.crew, p.name)}</p>
       <Versus you={you} them={p} />
       <h2>When you’ve met</h2>
       <ul className="plain">
         <li>{record(h.against, `Against each other, you’ve won`, 'You haven’t played against each other in a rated game.')}</li>
-        {h.keeperDuel.games > 0 && <li>{record(h.keeperDuel, 'Clue-giver against Clue-giver, you’ve won', '')}</li>}
-        {h.crewDuel.games > 0 && <li>{record(h.crewDuel, 'Guesser against Guesser, you’ve won', '')}</li>}
+        {h.keeperDuel.games > 0 && <li>{record(h.keeperDuel, 'Spymaster against Spymaster, you’ve won', '')}</li>}
+        {h.crewDuel.games > 0 && <li>{record(h.crewDuel, 'Operative against Operative, you’ve won', '')}</li>}
         <li>{record(h.together, 'On the same team, you’ve won', 'You haven’t been on the same team in a rated game.')}</li>
       </ul>
     </> : <Solo p={p} />}
@@ -131,11 +131,11 @@ function verdict(role: string, you: { rating: number; games: number }, them: { r
 function Versus({ you, them }: { you: Player; them: Player }) {
   const rows: [string, string | number, string | number, number][] = [
     ['Overall rating', you.overall.rating, them.overall.rating, you.overall.rating - them.overall.rating],
-    ['Clue-giver rating', you.keeper.rating, them.keeper.rating, you.keeper.rating - them.keeper.rating],
-    ['Clue-giver wins', you.keeper.wins, them.keeper.wins, you.keeper.wins - them.keeper.wins],
+    ['Spymaster rating', you.keeper.rating, them.keeper.rating, you.keeper.rating - them.keeper.rating],
+    ['Spymaster wins', you.keeper.wins, them.keeper.wins, you.keeper.wins - them.keeper.wins],
     ['Words per clue', perSignal(you), perSignal(them), (parseFloat(perSignal(you)) || 0) - (parseFloat(perSignal(them)) || 0)],
-    ['Guesser rating', you.crew.rating, them.crew.rating, you.crew.rating - them.crew.rating],
-    ['Guesser wins', you.crew.wins, them.crew.wins, you.crew.wins - them.crew.wins],
+    ['Operative rating', you.crew.rating, them.crew.rating, you.crew.rating - them.crew.rating],
+    ['Operative wins', you.crew.wins, them.crew.wins, you.crew.wins - them.crew.wins],
     ['Right guesses', percent(you.crew.hits, you.crew.guesses), percent(them.crew.hits, them.crew.guesses),
       you.crew.hits / (you.crew.guesses || 1) - them.crew.hits / (them.crew.guesses || 1)],
   ];
@@ -146,8 +146,8 @@ function Versus({ you, them }: { you: Player; them: Player }) {
 function Solo({ p }: { p: Player }) {
   return <dl className="ratings">
     <div><dt>Overall</dt><dd>{p.overall.rating}</dd><small>{p.overall.wins} won, {p.overall.games - p.overall.wins} lost</small></div>
-    <div><dt>Clue-giver</dt><dd>{p.keeper.rating}</dd><small>{p.keeper.wins} won, {p.keeper.games - p.keeper.wins} lost<br />{perSignal(p)} words per clue</small></div>
-    <div><dt>Guesser</dt><dd>{p.crew.rating}</dd><small>{p.crew.wins} won, {p.crew.games - p.crew.wins} lost<br />{percent(p.crew.hits, p.crew.guesses)} right guesses</small></div>
+    <div><dt>Spymaster</dt><dd>{p.keeper.rating}</dd><small>{p.keeper.wins} won, {p.keeper.games - p.keeper.wins} lost<br />{perSignal(p)} words per clue</small></div>
+    <div><dt>Operative</dt><dd>{p.crew.rating}</dd><small>{p.crew.wins} won, {p.crew.games - p.crew.wins} lost<br />{percent(p.crew.hits, p.crew.guesses)} right guesses</small></div>
   </dl>;
 }
 

@@ -46,7 +46,7 @@ describe('turns', () => {
   it('enforces turn, role and phase', () => {
     const g = make();
     expect(() => E.guess(g, crew(g), 0, 0)).toThrow(/clue/);
-    expect(() => E.sendSignal(g, crew(g), 'sun', 1, 0)).toThrow(/Clue-giver/);
+    expect(() => E.sendSignal(g, crew(g), 'sun', 1, 0)).toThrow(/Spymaster/);
     expect(() => E.sendSignal(g, g.turn === 'teal' ? 'ak' : 'bk', 'sun', 1, 0)).toThrow(/other team/);
     E.sendSignal(g, keeper(g), 'sun', 1, 0);
     expect(() => E.sendSignal(g, keeper(g), 'sun', 1, 0)).toThrow();

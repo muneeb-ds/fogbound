@@ -37,28 +37,31 @@ const ana = people.Ana = await open('Ana', '/');
 await ana.getByRole('button', { name: 'PANCAKE' }).waitFor(); await ana.evaluate(() => document.fonts.ready.then(() => {})); await shot(ana, '01-welcome');
 await ana.getByRole('button', { name: 'PANCAKE' }).click();
 await ana.getByRole('button', { name: 'MIDNIGHT' }).click();
-await ana.getByText('That was the trap').waitFor();
+await ana.getByText('That was the Assassin').waitFor();
 await ana.getByRole('link', { name: 'Create account' }).click();
 await signUp(ana, 'Ana');
 await ana.getByRole('heading', { name: 'Hi, Ana' }).waitFor();
 await ana.getByRole('button', { name: 'Start a public party' }).click();
-await ana.getByRole('heading', { name: 'Pick your side' }).waitFor();
+await ana.getByRole('region', { name: 'Blue', exact: true }).waitFor();
 const link = ana.url();
 
 // Friends arrive by link, signed out, and land straight in the party after making an account.
 for (const [name, phone] of [['Ben'], ['Cy', true], ['Dee']]) {
   const p = people[name] = await open(name, new URL(link).pathname, phone);
   await signUp(p, name);
-  await p.getByRole('heading', { name: 'Pick your side' }).waitFor();
+  await p.getByRole('region', { name: 'Blue', exact: true }).waitFor();
 }
 const { Ben: ben, Cy: cy, Dee: dee } = people;
 const side = (p, t) => p.getByRole('region', { name: t, exact: true });
-await side(ana, 'Purple').getByRole('button', { name: 'Give clues' }).click();
-await side(ben, 'Green').getByRole('button', { name: 'Give clues' }).click();
-await side(cy, 'Purple').getByRole('button', { name: 'Guess', exact: true }).click();
-await side(dee, 'Green').getByRole('button', { name: 'Guess', exact: true }).click();
+await side(ana, 'Red').getByRole('button', { name: 'Join Red as Spymaster' }).click();
+await side(ben, 'Blue').getByRole('button', { name: 'Join Blue as Spymaster' }).click();
+await side(cy, 'Red').getByRole('button', { name: 'Join Red as Operative' }).click();
+await side(dee, 'Blue').getByRole('button', { name: 'Join Blue as Operative' }).click();
+await ana.getByRole('button', { name: /Word packs/ }).click();
 await ana.getByRole('button', { name: /Two-faced/ }).click();
-await ana.getByRole('button', { name: '3 min' }).click();
+await ana.getByRole('button', { name: 'Done', exact: true }).click();
+await ana.getByRole('button', { name: /Timer/ }).click();
+await ana.getByRole('button', { name: '3 min', exact: true }).click();
 await ana.getByRole('button', { name: 'Start game' }).waitFor();
 await shot(ana, '02-lobby'); await shot(cy, '03-lobby-phone'); await overflow(cy, 'lobby');
 await ana.getByRole('button', { name: 'Start game' }).click();
@@ -71,7 +74,8 @@ for (let turn = 0; turn < 30; turn++) {
   const [keeper, crew] = teams[t];
   if (turn === 0) { await keeper.waitForTimeout(400); await shot(keeper, '04-keeper'); }
   await keeper.getByLabel('Your one-word clue').fill(`Zyx${turn}qq`);
-  await keeper.getByLabel('How many words').selectOption('3');
+  await keeper.getByRole('button', { name: 'How many words it points to' }).click();
+  await keeper.getByRole('button', { name: '3', exact: true }).click();
   await keeper.getByRole('button', { name: 'Give clue' }).click();
   await crew.getByRole('button', { name: 'End turn' }).waitFor();
   for (let n = 0; n < (t === 'teal' ? 3 : 1); n++) {
@@ -88,7 +92,7 @@ for (let turn = 0; turn < 30; turn++) {
   await crew.getByRole('button', { name: 'End turn' }).click();
   await ana.waitForFunction((was) => document.documentElement.dataset.turn !== was, t);
 }
-await cy.getByText('You win!').waitFor();
+await cy.getByText('Your team wins!').waitFor();
 await cy.getByText('+16 overall').waitFor();
 await ana.waitForTimeout(400);
 await shot(ana, '06-result'); await shot(cy, '07-result-phone'); await overflow(cy, 'result');
@@ -105,9 +109,9 @@ await ben.getByText('Request sent').first().waitFor();
 await ana.goto(`${BASE}/friends`);
 await ana.getByRole('button', { name: 'Accept' }).click();
 await ana.getByRole('link', { name: 'Compare' }).click();
-await ana.getByText('You’re the better Clue-giver by 32 points.').waitFor();
+await ana.getByText('You’re the better Spymaster by 32 points.').waitFor();
 await shot(ana, '08-compare');
-await ana.goto(`${BASE}/leaderboard`); await ana.getByRole('button', { name: 'Clue-givers' }).click();
+await ana.goto(`${BASE}/leaderboard`); await ana.getByRole('button', { name: 'Spymasters' }).click();
 await ana.locator('.ranks tbody tr').nth(1).waitFor(); await shot(ana, '09-leaderboard');
 await ana.setViewportSize({ width: 375, height: 780 }); await overflow(ana, 'leaderboard'); await shot(ana, '10-leaderboard-phone');
 await ana.goto(BASE); await ana.getByText('Your ratings').waitFor(); await overflow(ana, 'home'); await ana.waitForTimeout(300); await shot(ana, '11-home-phone');

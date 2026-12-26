@@ -157,6 +157,17 @@ export function useCountdown(at: number | null, skew: { current: number }) {
 
 // ---------- small pieces ----------
 
+const AVATARS = 8;
+/** One of our own agent portraits, picked the same way every time for the same id or name. */
+export function avatarFor(seed: string) {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619) >>> 0;
+  return `/avatars/agent-${(h % AVATARS) + 1}.svg`;
+}
+export function Avatar({ seed, size = 'md' }: { seed: string; size?: 'xs' | 'sm' | 'md' | 'lg' }) {
+  return <img className={`avatar ${size}`} src={avatarFor(seed)} alt="" width={48} height={48} draggable={false} />;
+}
+
 export function Choice<T extends string | number>({ label, value, options, onChange }: {
   label: string; value: T; options: [T, string][]; onChange: (v: T) => void;
 }) {

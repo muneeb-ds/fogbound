@@ -122,12 +122,17 @@ export class Room extends DurableObject<Env> {
         between();
         if (!TEAMS.includes(m.team) || (m.role !== 'keeper' && m.role !== 'crew')) return;
         if (m.role === 'keeper' && Object.entries(s.people).some(([id, p]) => id !== me && p.seat?.team === m.team && p.seat.role === 'keeper')) {
-          throw new E.RuleError('That team already has a Clue-giver.');
+          throw new E.RuleError('That team already has a Spymaster.');
         }
         s.people[me].seat = { team: m.team, role: m.role };
         return;
       }
       case 'stand': between(); s.people[me].seat = null; return;
+      case 'reset': {
+        host(); between();
+        for (const p of Object.values(s.people)) p.seat = null;
+        return;
+      }
       case 'shuffle': {
         host(); between();
         // Once teams are picked, only those people are mixed; before that, everyone present is.
@@ -175,7 +180,7 @@ export class Room extends DurableObject<Env> {
       case 'concede': {
         const game = live(), seat = mySeat();
         const keeper = Object.keys(game.roster).find((id) => game.roster[id].team === seat.team && game.roster[id].role === 'keeper')!;
-        if (seat.role !== 'keeper' && this.online(keeper)) throw new E.RuleError('Only your Clue-giver can concede while they are here.');
+        if (seat.role !== 'keeper' && this.online(keeper)) throw new E.RuleError('Only your Spymaster can concede while they are here.');
         E.finish(game, other(seat.team), 'concede');
         this.ended(s, now);
         return;
@@ -201,7 +206,7 @@ export class Room extends DurableObject<Env> {
       case 'chat': {
         const text = String(m.text ?? '').replace(/\p{C}/gu, ' ').trim().slice(0, 300);
         if (!text) return;
-        if (playing && g!.roster[me]?.role === 'keeper') throw new E.RuleError('Clue-givers stay quiet until the game ends.');
+        if (playing && g!.roster[me]?.role === 'keeper') throw new E.RuleError('Spymasters stay quiet until the game ends.');
         // Someone watching could be told the answers elsewhere, so only players talk mid-game.
         if (playing && !g!.roster[me]) throw new E.RuleError('Only players can chat while a game is on.');
         if (now - (this.lastChat.get(me) ?? 0) < 400) throw new E.RuleError('Slow down a little.');

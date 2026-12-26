@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="32%" r="80%">
+      <stop offset="0" stop-color="#6ee7b7"/><stop offset="1" stop-color="#065f46"/>
+    </radialGradient>
+    <clipPath id="c"><circle cx="48" cy="48" r="48"/></clipPath>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="96" height="96" fill="url(#bg)"/>
+    <path d="M3 96c2-20 17-29 31-32l28 0c14 3 29 12 31 32z" fill="#2e7d5b"/>
+    <path d="M22 64c-4-30 8-48 26-48s30 18 26 48l-10 8-8-26-16 0-8 26z" fill="#1f5c43"/>
+    <rect x="42" y="52" width="12" height="14" rx="5" fill="#b07a55"/>
+    <ellipse cx="48" cy="41" rx="14" ry="16" fill="#c98e66"/>
+    <path d="M34 36c2-12 26-12 28 0l-2 3H36z" fill="#3a2b22"/>
+    <rect x="32" y="42" width="11" height="8" rx="4" fill="#0f0f0f"/>
+    <rect x="53" y="42" width="11" height="8" rx="4" fill="#0f0f0f"/>
+    <path d="M43 45h10" stroke="#0f0f0f" stroke-width="2.4"/>
+    <path d="M28 40c-2 8 0 14 4 18M68 40c2 8 0 14-4 18" stroke="#d7dde3" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <rect x="22" y="38" width="8" height="14" rx="4" fill="#d7dde3"/>
+    <rect x="66" y="38" width="8" height="14" rx="4" fill="#d7dde3"/>
+    <path d="M43 55c3 2 7 2 10 0" stroke="#6b3a26" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

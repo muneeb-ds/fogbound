@@ -1,9 +1,11 @@
 import { StrictMode, useCallback, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/inter';
+import '@fontsource/barlow-condensed/600.css';
+import '@fontsource/barlow-condensed/700.css';
 import './styles.css';
 import type { Player } from '../shared/types.ts';
-import { api, Link, SessionContext, Toasts, usePath, useSession } from './lib.tsx';
+import { api, Avatar, Link, SessionContext, Toasts, usePath, useSession } from './lib.tsx';
 import { Auth } from './Auth.tsx';
 import { Home, Rules, Welcome } from './Home.tsx';
 import { Account, AddFriend, Friends, Leaderboard, Profile } from './People.tsx';
@@ -25,18 +27,26 @@ function App() {
   if (!value) return failed
     ? <main className="page narrow"><h1>Can’t reach the game</h1><p>Check your internet connection, then try again.</p><button className="primary" onClick={refresh}>Try again</button></main>
     : null;
-  return <SessionContext value={value}><Header /><Page /><Toasts /></SessionContext>;
+  return <SessionContext value={value}><Shell /></SessionContext>;
+}
+
+function Shell() {
+  const { me } = useSession();
+  const path = usePath();
+  // The lobby and the table bring their own top bar, like a game table should.
+  const inRoom = path.startsWith('/r/') && !!me;
+  return <>{!inRoom && <Header />}<Page /><Toasts /></>;
 }
 
 function Header() {
   const { me, requests } = useSession();
   const path = usePath();
-  const tab = (to: string, text: string, n = 0) =>
+  const tab = (to: string, text: React.ReactNode, n = 0) =>
     <Link to={to} aria-current={path === to ? 'page' : undefined}>{text}{n > 0 && <b className="count" aria-label={`${n} waiting`}>{n}</b>}</Link>;
   return <header className="top">
-    <Link to="/" className="brand"><img src="/icon.svg" alt="" width="26" height="26" />Fogbound</Link>
+    <Link to="/" className="brand"><img src="/icon.svg" alt="" width="30" height="30" />Fogbound</Link>
     <nav aria-label="Main">
-      {me ? <>{tab('/friends', 'Friends', requests)}{tab('/leaderboard', 'Leaderboard')}{tab('/account', me.name)}</>
+      {me ? <>{tab('/friends', 'Friends', requests)}{tab('/leaderboard', 'Leaderboard')}{tab('/account', <><Avatar seed={me.id} size="xs" />{me.name}</>)}</>
         : <>{tab('/rules', 'How to play')}{tab('/login', 'Sign in')}</>}
     </nav>
   </header>;
