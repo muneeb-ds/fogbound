@@ -21,7 +21,7 @@ export function Welcome() {
     : last[1] === 'teal' ? `${last[0]} is yours. ${3 - found} to go.`
     : last[1] === 'fog' ? `${last[0]} is a bystander. Your turn would end here.`
     : last[1] === 'reef' ? 'That was the Assassin. Hit it and your team loses at once.'
-    : `${last[0]} belongs to Red. You just helped them.`;
+    : `${last[0]} belongs to Blue. You just helped them.`;
   return <main className="page welcome">
     <section>
       <h1>Say one word. Hope they get it.</h1>
